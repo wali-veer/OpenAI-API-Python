@@ -1,153 +1,87 @@
-# Weather Assistant using OpenAI Function Calling
+# 06. Function Calling — Weather Assistant
 
-This project demonstrates a CLI-based AI assistant that answers weather-related questions using OpenAI function calling and the OpenWeatherMap API.
+A CLI assistant that demonstrates [OpenAI function calling](https://developers.openai.com/api/docs/guides/function-calling): extending the model's capability beyond its training data by letting it call a real weather API and use the result to answer the user's question.
 
----
+## What it does
 
-## Running the Script
+- Defines a `get_current_weather` tool/function schema and passes it to the chat completions API with `tool_choice="auto"`
+- When the model decides it needs live weather data, it returns a `tool_calls` response instead of a direct answer
+- The app then calls the real function (`get_current_weather` in `supportFunctions.py`), which:
+  - Geocodes the location name via the [OpenWeatherMap Geocoding API](https://openweathermap.org/api/geocoding-api)
+  - Fetches current conditions via the [OpenWeatherMap Current Weather API](https://openweathermap.org/current)
+  - Converts Kelvin to Celsius/Fahrenheit as requested
+- The function's result is fed back to the model, which produces a final natural-language answer
+
+## Tech used
+
+- `openai` — chat completions + function calling
+- `requests` — OpenWeatherMap API calls
+- `python-dotenv` — environment variable loading
+- `colorama` — colored terminal output
+
+## Setup
 
 ```bash
-(env) PS <MY_PYTHON_SCRIPT_PATH>> python.exe ./mainProgram.py
+cd 06.functionCall_extendLLM_trainedCapability
+python -m venv env
+
+# Windows (PowerShell)
+.\env\Scripts\activate
+
+# macOS/Linux
+source env/bin/activate
+
+pip install -r requirements.txt
 ```
 
----
+Create a `.env` file in this folder:
 
-## Sample Execution
+```bash
+OPENAI_API_KEY=your_openai_api_key_here
+WEATHER_API_KEY=your_openweathermap_api_key_here
+```
+
+## Run
+
+```bash
+python mainProgram.py
+```
+
+## Sample execution
 
 ```
 Bot: Hello, I am a helpful assistant. Type 'exit' to quit.
-You: What is the weather like in Bangalore ?
+You: What is the weather like in Bangalore?
 ```
 
-### Model Tool Call Output
+**Model tool call:**
 
 ```python
-ChatCompletionMessage(content=None, refusal=None, role='assistant', annotations=[], audio=None, function_call=None, tool_calls=[ChatCompletionMessageFunctionToolCall(id='call_mj28SOYP4ib0TF0aSGlthfEm', function=Function(arguments='{"location":"Bangalore","unit":"celsius"}', name='get_current_weather'), type='function')])
+tool_calls=[ChatCompletionMessageFunctionToolCall(
+    function=Function(arguments='{"location":"Bangalore","unit":"celsius"}', name='get_current_weather'),
+    type='function'
+)]
 ```
 
-### Weather Function Response
+**Weather function response:**
 
 ```json
 {"location": "Bangalore", "temperature": "23", "unit": "celsius", "forecast": "clear sky"}
 ```
 
-### Final Bot Response
+**Final bot response:**
 
 ```
 Bot: The current weather in Bangalore is 23°C with a clear sky.
 ```
 
----
+## How it works
 
-## Manual API Invocation
+1. `mainProgram.py` sends the conversation plus the `tools` schema to the model.
+2. If the model requests a tool call, `call_function()` looks it up in `available_functions`, runs it with the model-supplied arguments, and appends the result to the conversation as a `role: "tool"` message.
+3. A second call to the model (without `tools`) turns that raw function result into a natural-language reply.
 
-### 1) Geocoding API
+## Notes
 
-```
-http://api.openweathermap.org/geo/1.0/direct?q=Bangalore&appid=<API-KEY>
-```
-
-**Response**
-
-```json
-[
-  {
-    "name": "Bengaluru",
-    "local_names": {
-      "pa": "ਬੈਂਗਲੁਰੂ",
-      "or": "ବେଙ୍ଗାଳୁରୁ",
-      "oc": "Bengaluri",
-      "hi": "बेंगलुरु",
-      "ml": "ബെംഗളൂരു",
-      "ru": "Бангалор",
-      "zh": "班加罗尔",
-      "el": "Μπανγκαλόρ",
-      "te": "బెంగళూరు",
-      "de": "Bangalore",
-      "cs": "Bengalúru",
-      "as": "বাংগালোৰ",
-      "uk": "Бенгалуру",
-      "ja": "バンガロール",
-      "he": "בנגלור",
-      "th": "บังคาลอร์",
-      "mr": "बंगळूर",
-      "my": "ဘန်ဂလိုမြို့",
-      "it": "Bangalore",
-      "gu": "બેંગલોર",
-      "ur": "بنگلور",
-      "ar": "بنغالور",
-      "ta": "பெங்களூரு",
-      "en": "Bengaluru",
-      "fr": "Bangalore",
-      "bn": "বেঙ্গালুরু",
-      "ko": "벵갈루루",
-      "kn": "ಬೆಂಗಳೂರು",
-      "ms": "Bangalore",
-      "be": "বেঙ্গালূরু"
-    },
-    "lat": 12.9767936,
-    "lon": 77.590082,
-    "country": "IN",
-    "state": "Karnataka"
-  }
-]
-```
-
----
-
-### 2) Current Weather API
-
-```
-https://api.openweathermap.org/data/2.5/weather?lat=12.9767936&lon=77.590082&appid=<API-KEY>
-```
-
-**Response**
-
-```json
-{
-  "coord": {
-    "lon": 77.5901,
-    "lat": 12.9768
-  },
-  "weather": [
-    {
-      "id": 800,
-      "main": "Clear",
-      "description": "clear sky",
-      "icon": "01n"
-    }
-  ],
-  "base": "stations",
-  "main": {
-    "temp": 295.56,
-    "feels_like": 295.45,
-    "temp_min": 294.05,
-    "temp_max": 296.66,
-    "pressure": 1016,
-    "humidity": 61,
-    "sea_level": 1016,
-    "grnd_level": 918
-  },
-  "visibility": 6000,
-  "wind": {
-    "speed": 8.05,
-    "deg": 90,
-    "gust": 18.33
-  },
-  "clouds": {
-    "all": 5
-  },
-  "dt": 1770911293,
-  "sys": {
-    "type": 2,
-    "id": 2105374,
-    "country": "IN",
-    "sunrise": 1770858805,
-    "sunset": 1770900871
-  },
-  "timezone": 19800,
-  "id": 6695236,
-  "name": "Kanija Bhavan",
-  "cod": 200
-}
-```
+- Requires a free [OpenWeatherMap](https://openweathermap.org/api) API key in addition to your OpenAI key.
+- `requirements.txt` includes a few packages (`streamlit`, `Pillow`, `whisper`) inherited from the shared list across projects — they aren't used by this particular script and can be omitted for a minimal install.

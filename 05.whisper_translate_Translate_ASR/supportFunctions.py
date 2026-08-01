@@ -21,7 +21,7 @@ def save_file(text, file_name):
     with open(file_name, "w") as file:
         file.write(str(text))
 
-    print(f"DEBUG : SupportFunction file_name :  Content saved to {file_name}")
+    # print(f"DEBUG : SupportFunction file_name :  Content saved to {file_name}")
 
 
 
@@ -45,7 +45,7 @@ def speech_to_text(audio_path):
 
 # Function to translate the audio into english
 def speech_to_translation(audio_path):
-    print("DEBUG : SupportFunction  audio_path  "+ audio_path)
+  #  print("DEBUG : SupportFunction  audio_path  "+ audio_path)
     try:
         if not os.path.exists(audio_path):
             raise FileNotFoundError("File not found")
