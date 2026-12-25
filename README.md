@@ -1,4 +1,4 @@
-# OpenAI API — Python Projects
+# OpenAI API - Python Projects
 
 A hands-on collection of Python projects exploring the OpenAI API, built while transitioning from a 20+ year background in SRE / Platform Engineering into applied AI/ML engineering. Each numbered folder is a self-contained project that builds on the last — starting from a basic completions call and working up to a Retrieval-Augmented Generation (RAG) chatbot with a custom knowledge base.
 
